@@ -1,18 +1,19 @@
+// ─── Shared Types (used by both DB and components) ────────────────
+
 export interface Waypoint {
   id: string
   day: number
   name: string
-  altitude: number // in meters
-  distance_km: number // cumulative distance from start in km
+  altitude: number
+  distance_km: number
   description: string
   terrain: 'forest' | 'alpine' | 'rocky' | 'ice' | 'desert' | 'jungle'
   highlights: string[]
   walkingTime?: string
-  image: string // path to background image
+  image: string
 }
 
 export interface TrekMeta {
-  id: string
   slug: string
   name: string
   tagline: string
@@ -27,15 +28,37 @@ export interface TrekMeta {
   difficulty: 'Easy' | 'Moderate' | 'Challenging' | 'Extreme'
   bestSeasons: string
   highlights: string[]
+  defaultRouteSlug: string
 }
 
+export interface RouteInfo {
+  routeSlug: string
+  name: string
+  startLocation: string
+}
+
+export interface RouteData {
+  routeSlug: string
+  name: string
+  startLocation: string
+  overview: {
+    duration: string
+    totalDistance: string
+    maxAltitude: number
+    startAltitude: number
+    difficulty: string
+  }
+  mapPolyline: [number, number][]
+  waypoints: Waypoint[]
+}
+
+// Legacy compat: Trek type now maps to DB-driven data
 export interface Trek {
   meta: TrekMeta
   waypoints: Waypoint[]
 }
 
 export const getOxygenPercentage = (altitude: number): number => {
-  // Sea level O2 is 100%, decreases ~3% per 300m above 2500m
   if (altitude <= 2500) return 100
   const reduction = ((altitude - 2500) / 300) * 3
   return Math.max(40, Math.round(100 - reduction))
@@ -65,18 +88,16 @@ export const getTerrainGradient = (terrain: Waypoint['terrain']): string => {
   }
 }
 
-// Calculate trek stats
-export const getTrekStats = (trek: Trek) => {
-  const waypoints = trek.waypoints
-  const elevationGain = trek.meta.maxAltitude - trek.meta.startAltitude
-  const oxygenAtMax = getOxygenPercentage(trek.meta.maxAltitude)
+export const getTrekStats = (waypoints: Waypoint[], maxAltitude: number, startAltitude: number) => {
+  const elevationGain = maxAltitude - startAltitude
+  const oxygenAtMax = getOxygenPercentage(maxAltitude)
   const oxygenReduction = 100 - oxygenAtMax
   
   return {
     waypointCount: waypoints.length,
     elevationGain,
     oxygenReduction,
-    maxAltitude: trek.meta.maxAltitude,
-    startAltitude: trek.meta.startAltitude,
+    maxAltitude,
+    startAltitude,
   }
 }
